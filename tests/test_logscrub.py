@@ -102,7 +102,9 @@ class CleanInputTests(unittest.TestCase):
 
 class EmailTests(unittest.TestCase):
     def test_emails_redacted_with_stable_numbering(self):
-        result = scrub_text("from alice@example.com to bob@example.org, cc alice@example.com")
+        result = scrub_text(
+            "from alice@example.com to bob@example.org, cc alice@example.com"
+        )
         self.assertEqual(result.text, "from <EMAIL_1> to <EMAIL_2>, cc <EMAIL_1>")
         self.assertEqual(result.counts["email"], 3)
         self.assertEqual(result.total, 3)
@@ -113,11 +115,15 @@ class EmailTests(unittest.TestCase):
         result = scrub_text(
             "contact alice@example.com. Or alice+logs@mail.example.co.uk, not alice@localhost."
         )
-        self.assertEqual(result.text, "contact <EMAIL_1>. Or <EMAIL_2>, not alice@localhost.")
+        self.assertEqual(
+            result.text, "contact <EMAIL_1>. Or <EMAIL_2>, not alice@localhost."
+        )
         self.assertEqual(result.counts["email"], 2)
 
     def test_non_email_at_forms_are_untouched(self):
-        text = "@scope/pkg alice@localhost foo@bar @example.com not-an-email@@example.com"
+        text = (
+            "@scope/pkg alice@localhost foo@bar @example.com not-an-email@@example.com"
+        )
         result = scrub_text(text)
         self.assertEqual(result.text, text)
         self.assertEqual(result.counts["email"], 0)
@@ -216,10 +222,7 @@ class JwtTests(unittest.TestCase):
         self.assertEqual(result.counts["token"], 1)
 
     def test_jwt_with_padded_signature_segment_is_redacted(self):
-        padded = (
-            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0."
-            "c2lnbmF0dXJlLWZha2U="
-        )
+        padded = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLWZha2U="
         result = scrub_text(f"Token: {padded} ok")
         self.assertEqual(result.text, "Token: <TOKEN_1> ok")
         self.assertEqual(result.counts["token"], 1)
@@ -248,8 +251,7 @@ class BearerTests(unittest.TestCase):
         result = scrub_text(text)
         self.assertEqual(
             result.text,
-            "Authorization: Bearer <TOKEN_1>\n"
-            "proxy-authorization: bearer <TOKEN_2>\n",
+            "Authorization: Bearer <TOKEN_1>\nproxy-authorization: bearer <TOKEN_2>\n",
         )
         self.assertEqual(result.counts["token"], 2)
 
@@ -425,7 +427,11 @@ class PemPrivateKeyTests(unittest.TestCase):
                 self.assertNotIn(PEM_BODY_OTHER, result.text)
 
     def test_distinct_pem_blocks_get_distinct_numbers(self):
-        text = make_pem("PRIVATE KEY", PEM_BODY) + "\n" + make_pem("EC PRIVATE KEY", PEM_BODY_OTHER)
+        text = (
+            make_pem("PRIVATE KEY", PEM_BODY)
+            + "\n"
+            + make_pem("EC PRIVATE KEY", PEM_BODY_OTHER)
+        )
         result = scrub_text(text)
         self.assertEqual(result.text, "<PRIVATE_KEY_1>\n<PRIVATE_KEY_2>")
         self.assertEqual(result.counts["private_key"], 2)
@@ -495,16 +501,22 @@ class HomePathTests(unittest.TestCase):
 
     def test_windows_home_paths(self):
         text = (
-            r"C:\Users\Alice\Desktop\report.txt" + "\n"
-            + r"copy D:\Users\Bob\AppData\Roaming\app.ini" + "\n"
-            + r"again C:\Users\Alice\Desktop\report.txt" + "\n"
+            r"C:\Users\Alice\Desktop\report.txt"
+            + "\n"
+            + r"copy D:\Users\Bob\AppData\Roaming\app.ini"
+            + "\n"
+            + r"again C:\Users\Alice\Desktop\report.txt"
+            + "\n"
         )
         result = scrub_text(text)
         self.assertEqual(
             result.text,
-            r"<HOME_1>Desktop\report.txt" + "\n"
-            + r"copy <HOME_2>AppData\Roaming\app.ini" + "\n"
-            + r"again <HOME_1>Desktop\report.txt" + "\n",
+            r"<HOME_1>Desktop\report.txt"
+            + "\n"
+            + r"copy <HOME_2>AppData\Roaming\app.ini"
+            + "\n"
+            + r"again <HOME_1>Desktop\report.txt"
+            + "\n",
         )
         self.assertEqual(result.counts["home"], 3)
         self.assertNotIn("Alice", result.text)
@@ -512,13 +524,15 @@ class HomePathTests(unittest.TestCase):
 
     def test_windows_home_raw_json_double_backslashes_share_number(self):
         text = (
-            r"C:\Users\Alice\Desktop\a.txt" + "\n"
+            r"C:\Users\Alice\Desktop\a.txt"
+            + "\n"
             + r'{"path": "C:\\Users\\Alice\\AppData\\Local\\Temp\\log.txt"}'
         )
         result = scrub_text(text)
         self.assertEqual(
             result.text,
-            r"<HOME_1>Desktop\a.txt" + "\n"
+            r"<HOME_1>Desktop\a.txt"
+            + "\n"
             + r'{"path": "<HOME_1>AppData\\Local\\Temp\\log.txt"}',
         )
         self.assertEqual(result.counts["home"], 2)
@@ -563,7 +577,9 @@ class IpTests(unittest.TestCase):
 
     def test_redact_ip_requires_explicit_opt_in_with_rules(self):
         text = "ip 203.0.113.77 mail alice@example.com"
-        self.assertEqual(scrub_text(text, rules="pii").text, "ip 203.0.113.77 mail <EMAIL_1>")
+        self.assertEqual(
+            scrub_text(text, rules="pii").text, "ip 203.0.113.77 mail <EMAIL_1>"
+        )
         self.assertEqual(
             scrub_text(text, rules="pii", redact_ip=True).text,
             "ip <IP_1> mail <EMAIL_1>",
@@ -604,9 +620,7 @@ class GeneralBehaviourTests(unittest.TestCase):
         self.assertEqual(secrets.counts["phone"], 0)
 
         pii = scrub_text(text, rules="pii")
-        self.assertEqual(
-            pii.text, f"mail <EMAIL_1> token {GH_CLASSIC} phone <PHONE_1>"
-        )
+        self.assertEqual(pii.text, f"mail <EMAIL_1> token {GH_CLASSIC} phone <PHONE_1>")
         self.assertEqual(pii.counts["email"], 1)
         self.assertEqual(pii.counts["phone"], 1)
         self.assertEqual(pii.counts["token"], 0)
@@ -626,7 +640,9 @@ class GeneralBehaviourTests(unittest.TestCase):
     def test_crlf_and_surrounding_whitespace_preserved(self):
         text = "2026 INFO a@example.com\r\nnext 13812345678\r\n\ttabbed end"
         result = scrub_text(text)
-        self.assertEqual(result.text, "2026 INFO <EMAIL_1>\r\nnext <PHONE_1>\r\n\ttabbed end")
+        self.assertEqual(
+            result.text, "2026 INFO <EMAIL_1>\r\nnext <PHONE_1>\r\n\ttabbed end"
+        )
         self.assertEqual(result.counts["email"], 1)
         self.assertEqual(result.counts["phone"], 1)
 
@@ -634,8 +650,10 @@ class GeneralBehaviourTests(unittest.TestCase):
         text = (
             f"mail alice@example.com token {GH_CLASSIC} phone 13812345678 "
             "https://u:pw@h.test/x?token=abc&page=1 /home/alice/app "
-            + r"C:\Users\Alice\Desktop\a.txt" + " ip 203.0.113.5\n"
-            + make_pem("RSA PRIVATE KEY") + "\n"
+            + r"C:\Users\Alice\Desktop\a.txt"
+            + " ip 203.0.113.5\n"
+            + make_pem("RSA PRIVATE KEY")
+            + "\n"
         )
         first = scrub_text(text, redact_ip=True)
         self.assertEqual(first.total, 9)
@@ -703,14 +721,18 @@ class CliTests(unittest.TestCase):
         return path
 
     def _assert_no_leak(self, proc, canaries):
-        haystacks = (proc.stdout.decode("utf-8", errors="replace"),
-                     proc.stderr.decode("utf-8", errors="replace"))
+        haystacks = (
+            proc.stdout.decode("utf-8", errors="replace"),
+            proc.stderr.decode("utf-8", errors="replace"),
+        )
         for canary in canaries:
             for haystack in haystacks:
                 self.assertNotIn(canary, haystack)
 
     def test_cli_default_prints_scrubbed_body_and_report_without_originals(self):
-        original = f"2026 INFO user alice@example.com token {GH_CLASSIC} phone 13812345678\n"
+        original = (
+            f"2026 INFO user alice@example.com token {GH_CLASSIC} phone 13812345678\n"
+        )
         source = self._file("app.log", original)
         before = source.read_bytes()
 
@@ -738,9 +760,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(source.read_text(encoding="utf-8"), original)
 
     def test_cli_json_summary_only_contains_counts(self):
-        original = (
-            f"mail alice@example.com twice alice@example.com token {JWT} ip 203.0.113.9\n"
-        )
+        original = f"mail alice@example.com twice alice@example.com token {JWT} ip 203.0.113.9\n"
         source = self._file("app.log", original)
         proc = self._run("--json-summary", source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -826,7 +846,9 @@ class CliTests(unittest.TestCase):
         proc = self._run("--output", out, source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, b"")
-        self.assertEqual(out.read_text(encoding="utf-8"), "mail <EMAIL_1> token <TOKEN_1>\n")
+        self.assertEqual(
+            out.read_text(encoding="utf-8"), "mail <EMAIL_1> token <TOKEN_1>\n"
+        )
         report = proc.stderr.decode("utf-8")
         self.assertIn("email: 1", report)
         self.assertIn("token: 1", report)
@@ -948,7 +970,9 @@ class CliTests(unittest.TestCase):
         self.assertIn("logscrub 0.1.0", proc.stdout.decode("utf-8"))
 
     def test_cli_report_never_leaks_any_category_original(self):
-        pem_block = make_pem("PRIVATE KEY", "MIIFakeCanaryPrivateKeyMaterial" + "0" * 40)
+        pem_block = make_pem(
+            "PRIVATE KEY", "MIIFakeCanaryPrivateKeyMaterial" + "0" * 40
+        )
         original = (
             "2026-12-26 ERROR leak drill\n"
             "email alice@example.com phone 13812345678 ip 203.0.113.77\n"
@@ -957,8 +981,10 @@ class CliTests(unittest.TestCase):
             f"jwt {JWT}\n"
             "GET https://api.example.test/cb?token=urlsecretvalue99&page=1\n"
             "db postgres://svc:hunter2pw@db.example.test:5432/app\n"
-            + r"home /home/zoe/project and C:\Users\Zoe\Desktop\a.txt" + "\n"
-            + pem_block + "\n"
+            + r"home /home/zoe/project and C:\Users\Zoe\Desktop\a.txt"
+            + "\n"
+            + pem_block
+            + "\n"
         )
         source = self._file("drill.log", original)
         canaries = [

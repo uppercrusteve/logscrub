@@ -141,9 +141,7 @@ _URL_SECRET_NAMES = (
 # Values stop at URL delimiters, whitespace, quotes, angle brackets and
 # common closing punctuation so surrounding log/JSON/Markdown syntax stays
 # intact.
-_URL_SECRET = (
-    r"(?P<url_secret>[?&](?i:" + _URL_SECRET_NAMES + r")=[^&#\s\"'<>`)\]}]+)"
-)
+_URL_SECRET = r"(?P<url_secret>[?&](?i:" + _URL_SECRET_NAMES + r")=[^&#\s\"'<>`)\]}]+)"
 
 # Pragmatic email shape: local@label(.label)*.tld with an alphabetic TLD of
 # at least two characters.  A trailing sentence period is not consumed.
@@ -164,7 +162,7 @@ _POSIX_HOME = (
 # as in raw JSON logs).  A full path may contain spaces in <name>; a bare
 # path without a trailing separator accepts the common [A-Za-z0-9._-] name.
 _WIN_HOME = (
-    r'(?P<win_home>(?<![A-Za-z0-9_])[A-Za-z]:' + _BS + r'(?i:Users)' + _BS + r"(?:"
+    r"(?P<win_home>(?<![A-Za-z0-9_])[A-Za-z]:" + _BS + r"(?i:Users)" + _BS + r"(?:"
     r'[^\\/:*?"<>|\r\n]+?' + _BS + r"|"
     r"[A-Za-z0-9._-]+(?![A-Za-z0-9._-])))"
 )
@@ -235,7 +233,9 @@ class ScrubResult:
         return {"counts": {category: self.counts[category] for category in CATEGORIES}}
 
 
-def scrub_text(text: str, *, rules: str = "all", redact_ip: bool = False) -> ScrubResult:
+def scrub_text(
+    text: str, *, rules: str = "all", redact_ip: bool = False
+) -> ScrubResult:
     """Replace sensitive values in ``text`` with stable placeholders.
 
     Parameters

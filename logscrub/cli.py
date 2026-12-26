@@ -148,7 +148,9 @@ def _write_output(output_path: str, text: str) -> None:
     data = text.encode("utf-8")
     target = Path(output_path)
     parent = target.parent if str(target.parent) else Path(".")
-    fd, temp_name = tempfile.mkstemp(prefix=".logscrub-", suffix=".tmp", dir=str(parent))
+    fd, temp_name = tempfile.mkstemp(
+        prefix=".logscrub-", suffix=".tmp", dir=str(parent)
+    )
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
